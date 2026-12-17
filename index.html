@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ring catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EEF1F3;
+    --sheet: #FFFFFF;
+    --ink: #1B2126;
+    --muted: #5A6670;
+    --line: #D3DADF;
+    --chip: #E2E7EB;
+    --rose: #B3475E;
+    --rose-soft: #F6E4E8;
+    --green: #24614F;
+    --green-soft: #DDEBE5;
+    --card: 236px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 70px; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    font-size: 16px; line-height: 1.45; font-variant-numeric: tabular-nums;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid #3D7FB8; outline-offset: 2px; }
+
+  /* Top switch, shared with the metal info page */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(238,241,243,0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 16px calc(10px) ;
+    display: flex; justify-content: center;
+  }
+  .switch { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 4px; }
+  .switch a {
+    text-decoration: none; padding: 8px 20px; border-radius: 999px;
+    font-weight: 600; font-size: 0.98rem; color: var(--muted);
+  }
+  .switch a[aria-current="page"] { background: var(--ink); color: #fff; }
+
+  .page { max-width: 1320px; margin: 0 auto; padding: 28px 20px 80px; }
+  h1 {
+    font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 300; font-stretch: 85%;
+    letter-spacing: -0.03em; line-height: 1.02; margin: 0 0 8px;
+  }
+  .lede { color: var(--muted); margin: 0 0 22px; max-width: 62ch; }
+
+  /* Controls */
+  .tools { display: grid; gap: 12px; margin-bottom: 18px; }
+  .row1 { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .search { flex: 1 1 220px; position: relative; }
+  .search input {
+    width: 100%; padding: 11px 14px 11px 40px; border: 1px solid var(--line);
+    border-radius: 10px; background: var(--sheet);
+  }
+  .search svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); }
+  .sort { display: flex; align-items: center; gap: 8px; }
+  .sort label { color: var(--muted); font-size: 0.92rem; }
+  .sort select { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
+  .size { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--sheet); }
+  .size button { border: 0; background: none; padding: 9px 12px; cursor: pointer; color: var(--muted); }
+  .size button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .size svg { width: 18px; height: 18px; display: block; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .group > span { font-size: 0.85rem; color: var(--muted); margin-right: 2px; }
+  .chip {
+    border: 1px solid transparent; background: var(--chip); border-radius: 999px;
+    padding: 6px 13px; font-size: 0.92rem; cursor: pointer; white-space: nowrap;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .chip.favchip[aria-pressed="true"] { background: var(--rose); }
+
+  .status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 14px; color: var(--muted); font-size: 0.95rem; }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 0.95rem; }
+
+  .shared {
+    display: none; background: var(--rose-soft); border-radius: 10px; padding: 12px 14px;
+    margin-bottom: 14px; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .shared.on { display: flex; }
+  .sharebox { display: none; gap: 8px; margin: -4px 0 14px; }
+  .sharebox.on { display: flex; }
+  .sharebox input { flex: 1; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--sheet); font-size: 0.9rem; }
+
+  /* Grid */
+  .shophead { grid-column: 1 / -1; margin: 18px 0 0; padding-top: 14px; border-top: 2px solid var(--ink); }
+  .shophead:first-child { margin-top: 0; }
+  .shophead h2 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; }
+  .shophead p { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--card), 1fr)); gap: 14px; }
+  .grid.compact { --card: 158px; gap: 10px; }
+
+  .card {
+    background: var(--sheet); border-radius: 12px; overflow: hidden;
+    display: flex; flex-direction: column; position: relative;
+    border: 1px solid #E3E8EB;
+  }
+  .card.pick { border: 2px solid var(--rose); }
+  .photo {
+    display: block; width: 100%; aspect-ratio: 1; border: 0; padding: 0; background: #fff;
+    cursor: zoom-in; position: relative;
+  }
+  .photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .photo .broken {
+    position: absolute; inset: 0; display: grid; place-items: center; padding: 16px;
+    color: var(--muted); font-size: 0.85rem; text-align: center;
+  }
+  .fav {
+    position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; border-radius: 50%;
+    border: 0; background: rgba(255,255,255,0.92); display: grid; place-items: center; cursor: pointer;
+    box-shadow: 0 1px 3px rgba(27,33,38,0.18);
+  }
+  .fav svg { width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-width: 1.8; }
+  .fav[aria-pressed="true"] svg { fill: var(--rose); stroke: var(--rose); }
+  .badge {
+    position: absolute; top: 10px; left: 10px; background: var(--rose); color: #fff;
+    font-size: 0.78rem; font-weight: 650; padding: 3px 9px; border-radius: 999px;
+  }
+  .info { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 3px; flex: 1; border-top: 1px solid #EEF1F3; }
+  .who { display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.8rem; color: var(--muted); }
+  .metal { padding: 1px 7px; border-radius: 4px; background: var(--chip); color: var(--ink); }
+  .metal.ta { background: #3E4957; color: #fff; }
+  .metal.combo { background: #EFE3C8; }
+  .name { margin: 2px 0 0; font-size: 1.02rem; font-weight: 600; line-height: 1.25; }
+  .name a { color: inherit; text-decoration: none; }
+  .name a:hover { text-decoration: underline; }
+  .price { margin: 6px 0 0; font-size: 1.45rem; font-weight: 300; font-stretch: 88%; letter-spacing: -0.01em; }
+  .price small { font-size: 0.82rem; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
+  .detail { margin: 0; font-size: 0.84rem; color: var(--muted); }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+  .tag { font-size: 0.76rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .diff { margin: auto 0 0; padding-top: 8px; font-size: 0.84rem; font-weight: 600; color: var(--green); }
+  .diff.more { color: var(--rose); }
+  .shoplink { font-size: 0.84rem; color: var(--ink); margin-top: 4px; }
+
+  .compact .info { padding: 9px 10px 11px; }
+  .compact .name { font-size: 0.9rem; }
+  .compact .price { font-size: 1.15rem; margin-top: 3px; }
+  .compact .detail, .compact .tags, .compact .shoplink { display: none; }
+  .compact .diff { font-size: 0.78rem; padding-top: 4px; }
+  .compact .fav { width: 32px; height: 32px; top: 6px; right: 6px; }
+  .compact .badge { font-size: 0.7rem; top: 7px; left: 7px; }
+
+  .empty { grid-column: 1 / -1; background: var(--sheet); border-radius: 12px; padding: 40px 20px; text-align: center; }
+  .empty p { margin: 0 0 12px; }
+  .btn { border: 0; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; cursor: pointer; font-weight: 600; text-decoration: none; display: inline-block; }
+  .btn.light { background: var(--sheet); color: var(--ink); border: 1px solid var(--line); }
+
+  .notes { margin-top: 40px; color: var(--muted); font-size: 0.88rem; max-width: 80ch; }
+  .notes p { margin: 0 0 8px; }
+
+  /* Zoom viewer */
+  .viewer { position: fixed; inset: 0; z-index: 50; background: #fff; display: none; flex-direction: column; }
+  .viewer.on { display: flex; }
+  .vbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; gap: 8px; }
+  .vcount { color: var(--muted); font-size: 0.9rem; }
+  .vbtns { display: flex; gap: 6px; }
+  .ibtn {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: #fff;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .ibtn svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; }
+  .ibtn.fav-v[aria-pressed="true"] svg { fill: var(--rose); stroke: var(--rose); }
+  .stage { flex: 1; position: relative; overflow: hidden; touch-action: none; cursor: zoom-in; }
+  .stage.zoomed { cursor: grab; }
+  .stage.dragging { cursor: grabbing; }
+  .stage img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+    transform-origin: 0 0; will-change: transform; user-select: none; -webkit-user-drag: none;
+  }
+  .nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; }
+  .nav.prev { left: 12px; } .nav.next { right: 12px; }
+  .hint {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(27,33,38,0.78); color: #fff; font-size: 0.82rem; padding: 5px 12px; border-radius: 999px;
+    pointer-events: none; transition: opacity .4s;
+  }
+  .vinfo {
+    border-top: 1px solid var(--line); padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    display: flex; gap: 12px 20px; align-items: center; flex-wrap: wrap; justify-content: space-between;
+  }
+  .vinfo .who { font-size: 0.85rem; }
+  .vinfo h3 { margin: 2px 0 0; font-size: 1.15rem; font-weight: 600; }
+  .vinfo .price { margin: 0; font-size: 1.5rem; }
+
+  @media (max-width: 640px) {
+    .page { padding: 20px 12px 64px; }
+    .switch a { padding: 8px 16px; font-size: 0.95rem; }
+    .filters { flex-wrap: nowrap; overflow-x: auto; gap: 14px; margin: 0 -12px; padding: 0 12px 4px; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .group { flex-wrap: nowrap; }
+    .grid { --card: 100%; grid-template-columns: 1fr; }
+    .grid.compact { grid-template-columns: repeat(2, 1fr); }
+    .sort label { display: none; }
+    .nav { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Pages">
+  <div class="switch">
+    <a href="index.html" aria-current="page">Ring Catalog</a>
+    <a href="metal.html">Metal Info</a>
+  </div>
+</nav>
+
+<main class="page">
+  <h1>Ring catalog</h1>
+  <p class="lede" id="lede"></p>
+
+  <div class="shared" id="shared">
+    <span id="sharedText"></span>
+    <button class="btn" id="keepShared">Add to my favourites</button>
+    <button class="linkbtn" id="closeShared">Close</button>
+  </div>
+
+  <div class="tools">
+    <div class="row1">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search rings, e.g. diamond, hammered, TITANIO" aria-label="Search rings">
+      </div>
+      <div class="sort">
+        <label for="sort">Sort</label>
+        <select id="sort">
+          <option value="price">Price, low to high</option>
+          <option value="price-desc">Price, high to low</option>
+          <option value="shop">Shop</option>
+          <option value="az">Name, A to Z</option>
+        </select>
+      </div>
+      <div class="size" role="group" aria-label="Card size">
+        <button id="sizeLarge" aria-pressed="true" aria-label="Large photos"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg></button>
+        <button id="sizeSmall" aria-pressed="false" aria-label="Small photos, see more at once"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg></button>
+      </div>
+    </div>
+    <div class="filters" id="filters"></div>
+  </div>
+
+  <div class="status">
+    <span id="count"></span>
+    <span>
+      <button class="linkbtn" id="shareBtn">Share favourites</button>
+      &nbsp;&nbsp;<button class="linkbtn" id="clearBtn">Clear filters</button>
+    </span>
+  </div>
+  <div class="sharebox" id="sharebox">
+    <input id="shareUrl" readonly aria-label="Link to your favourites">
+    <button class="btn" id="copyBtn">Copy</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="notes">
+    <p>Prices were collected from each shop's website on 17 December 2026 and include tax. They are shown for a pair so the shops can be compared: Shimada Kobo sells pairs, BIJOUPIKO lists each ring of a pair, and Fujishima lists one ring, so its pair is twice the price shown (diamond styles are usually only one ring of the pair, so a real pair is often cheaper). Ring width, size and options can change the price.</p>
+    <p>Fujishima has announced a price rise from noon on 4 January 2027. Photos load directly from each shop's website. Favourites are saved on this phone or computer only; use "Share favourites" to send them to each other.</p>
+  </div>
+</main>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Ring photo">
+  <div class="vbar">
+    <span class="vcount" id="vcount"></span>
+    <div class="vbtns">
+      <button class="ibtn" id="zoomOut" aria-label="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></svg></button>
+      <button class="ibtn" id="zoomIn" aria-label="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6M11 8v6"/></svg></button>
+      <button class="ibtn fav-v" id="vfav" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+      <button class="ibtn" id="vclose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <img id="vimg" alt="">
+    <button class="ibtn nav prev" id="vprev" aria-label="Previous ring"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="ibtn nav next" id="vnext" aria-label="Next ring"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <span class="hint" id="hint">Pinch, scroll or double-tap to zoom. Swipe for the next ring.</span>
+  </div>
+  <div class="vinfo">
+    <div>
+      <div class="who" id="vwho"></div>
+      <h3 id="vname"></h3>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+      <p class="price" id="vprice"></p>
+      <a class="btn" id="vlink" target="_blank" rel="noopener">Open on shop site</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const RINGS = [{"id": "sk-m-005", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Classic rounded band pair", "nameJa": "王道デザインの純チタン甲丸ペアリング", "pair": 65200, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m005_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m005_01.jpg", "url": "https://titan-titan.com/item/m-005/", "diamond": false, "textured": false}, {"id": "sk-m-006", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Classic flat band pair", "nameJa": "定番のフラット 純チタン平打ペアリング", "pair": 65200, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m006_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m006_01.jpg", "url": "https://titan-titan.com/item/m-006/", "diamond": false, "textured": false}, {"id": "sk-m-011", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, 0.01ct diamond", "nameJa": "ダイヤモンド0.01ct 純チタン甲丸ペアリング", "pair": 80500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/03/m011_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/03/m011_01.jpg", "url": "https://titan-titan.com/item/m-011/", "diamond": true, "textured": false}, {"id": "sk-m-064", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Joined hearts pair", "nameJa": "二人をつなぐハート 純チタンペアリング", "pair": 96650, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/12/m064_02.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/12/m064_02.jpg", "url": "https://titan-titan.com/item/m-064/", "diamond": false, "textured": false}, {"id": "sk-m-038", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, diamond and black diamond 0.03ct", "nameJa": "ダイヤモンド＆ブラックダイヤ0.03ct 純チタン甲丸ペアリング", "pair": 100470, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m038_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m038_01.jpg", "url": "https://titan-titan.com/item/m-038/", "diamond": true, "textured": false}, {"id": "sk-m-008", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Hand-hammered rounded band pair", "nameJa": "手仕事の風合い 鎚目模様 純チタン甲丸ペアリング", "pair": 97800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m008_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m008_01.jpg", "url": "https://titan-titan.com/item/m-008/", "diamond": false, "textured": true}, {"id": "sk-m-007", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Hand-hammered flat band pair", "nameJa": "手仕事の風合い 鎚目模様 純チタン平打リング", "pair": 97800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m007_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m007_01.jpg", "url": "https://titan-titan.com/item/m-007/", "diamond": false, "textured": true}, {"id": "sk-m-001", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Mirror and brushed two-finish pair", "nameJa": "ミラーとヘアラインのコンビ仕上げ 純チタンペアリング", "pair": 75100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m001_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m001_01.jpg", "url": "https://titan-titan.com/item/m-001/", "diamond": false, "textured": false}, {"id": "sk-m-034", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Stepped sides pair, 0.02ct diamond", "nameJa": "両サイドに段差 ダイヤモンド0.02ct 純チタンペアリング", "pair": 92700, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/12/m034_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/12/m034_01.jpg", "url": "https://titan-titan.com/item/m-034/", "diamond": true, "textured": false}, {"id": "sk-m-020", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, mirror and brushed finish", "nameJa": "ミラー＆ヘアライン仕上げの純チタン平打ペアリング", "pair": 80500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/06/m020_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/06/m020_01.jpg", "url": "https://titan-titan.com/item/m-020/", "diamond": false, "textured": false}, {"id": "sk-m-021", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, mirror and brushed finish", "nameJa": "ミラー＆ヘアライン仕上げの純チタン甲丸ペアリング", "pair": 80500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m021_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m021_01.jpg", "url": "https://titan-titan.com/item/m-021/", "diamond": false, "textured": false}, {"id": "sk-m-002", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Mirror and matte two-finish pair", "nameJa": "ミラーと マット（艶消し）仕上げの純チタンペアリング", "pair": 75100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m002_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m002_01.jpg", "url": "https://titan-titan.com/item/m-002/", "diamond": false, "textured": false}, {"id": "sk-m-055", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Sharp asymmetric pair", "nameJa": "エッジの効いたアシンメトリーデザインの純チタンペアリング", "pair": 75100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/12/m055_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/12/m055_01.jpg", "url": "https://titan-titan.com/item/m-055/", "diamond": false, "textured": false}, {"id": "sk-m-010", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Sparkling irregular-cut pair", "nameJa": "不規則に輝くカットのある純チタンペアリング", "pair": 84900, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m010_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m010_01.jpg", "url": "https://titan-titan.com/item/m-010/", "diamond": false, "textured": false}, {"id": "sk-m-031", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Gentle wave drape pair", "nameJa": "緩やかなウェーブのドレープ 純チタンペアリング", "pair": 84900, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/01/m031_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/01/m031_01.jpg", "url": "https://titan-titan.com/item/m-031/", "diamond": false, "textured": false}, {"id": "sk-m-070", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Sharp line flat pair with diamond", "nameJa": "シャープなライン＆ダイヤモンド純チタン平打ペアリング", "pair": 88750, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/10/m070_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/10/m070_01.jpg", "url": "https://titan-titan.com/item/m-070/", "diamond": true, "textured": false}, {"id": "sk-m-069", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Sharp line flat pair", "nameJa": "シャープなラインデザイン 純チタン平打ペアリング", "pair": 75100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/10/m069_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/10/m069_01.jpg", "url": "https://titan-titan.com/item/m-069/", "diamond": false, "textured": false}, {"id": "sk-m-066", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Sharp line rounded pair", "nameJa": "シャープなラインデザイン 純チタン甲丸ペアリング", "pair": 75100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/10/m066_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/10/m066_01.jpg", "url": "https://titan-titan.com/item/m-066/", "diamond": false, "textured": false}, {"id": "sk-m-068", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Sharp line rounded pair with diamond", "nameJa": "シャープなライン＆ダイヤモンド純チタン甲丸ペアリング", "pair": 88750, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/10/m068_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/10/m068_01.jpg", "url": "https://titan-titan.com/item/m-068/", "diamond": true, "textured": false}, {"id": "sk-m-061", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Reuleaux triangle pair", "nameJa": "遊び心を込めたルーローの三角形 純チタンペアリング", "pair": 98400, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/12/m061_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/12/m061_01.jpg", "url": "https://titan-titan.com/item/m-061/", "diamond": false, "textured": false}, {"id": "sk-m-039", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Knife-edge abacus pair", "nameJa": "立体感のあるナイフエッジ ソロバン型のペアリング", "pair": 84900, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m039_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m039_01.jpg", "url": "https://titan-titan.com/item/m-039/", "diamond": false, "textured": false}, {"id": "sk-m-032", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Soft V-line pair", "nameJa": "優しいVラインの純チタンペアリング", "pair": 105100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/01/m032_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/01/m032_01.jpg", "url": "https://titan-titan.com/item/m-032/", "diamond": false, "textured": false}, {"id": "sk-m-059", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "V-shape pair", "nameJa": "手を美しく見せる 純チタンV字ペアリング", "pair": 106400, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/01/m059_01-1.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/01/m059_01-1.jpg", "url": "https://titan-titan.com/item/m-059/", "diamond": false, "textured": false}, {"id": "sk-m-030", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Sharp cross design flat pair", "nameJa": "シャープなクロスデザインの純チタン平打ペアリング", "pair": 75100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m030_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m030_01.jpg", "url": "https://titan-titan.com/item/m-030/", "diamond": false, "textured": false}, {"id": "sk-m-029", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Feather pattern rounded pair", "nameJa": "フェザー模様の純チタン甲丸ペアリング", "pair": 91100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m029_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m029_01.jpg", "url": "https://titan-titan.com/item/m-029/", "diamond": false, "textured": false}, {"id": "sk-m-050", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, 0.01ct diamond", "nameJa": "ダイヤモンド0.01ct 純チタン平打ペアリング", "pair": 80500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m050.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m050.jpg", "url": "https://titan-titan.com/item/m-050/", "diamond": true, "textured": false}, {"id": "sk-m-012", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, diamond and black diamond 0.01ct", "nameJa": "ダイヤモンド＆ブラックダイヤ0.01ct 純チタン甲丸ペアリング", "pair": 91050, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m012.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m012.jpg", "url": "https://titan-titan.com/item/m-012/", "diamond": true, "textured": false}, {"id": "sk-m-051", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, diamond and black diamond 0.01ct", "nameJa": "ダイヤモンド＆ブラックダイヤ0.01ct 純チタン平打ペアリング", "pair": 91050, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m051.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m051.jpg", "url": "https://titan-titan.com/item/m-051/", "diamond": true, "textured": false}, {"id": "sk-m-024", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, 0.02ct diamond", "nameJa": "ダイヤモンド0.02ct 純チタン甲丸ペアリング", "pair": 82800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m024_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m024_01.jpg", "url": "https://titan-titan.com/item/m-024/", "diamond": true, "textured": false}, {"id": "sk-m-026", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, diamond and black diamond 0.02ct", "nameJa": "ダイヤモンド＆ブラックダイヤ0.02ct 純チタン甲丸ペアリング", "pair": 95010, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m026.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m026.jpg", "url": "https://titan-titan.com/item/m-026/", "diamond": true, "textured": false}, {"id": "sk-m-025", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, 0.02ct diamond", "nameJa": "ダイヤモンド0.02ct 純チタン平打ペアリング", "pair": 82800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m025_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m025_01.jpg", "url": "https://titan-titan.com/item/m-025/", "diamond": true, "textured": false}, {"id": "sk-m-028", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, diamond and black diamond 0.02ct", "nameJa": "ダイヤモンド＆ブラックダイヤ0.02ct 純チタン平打ペアリング", "pair": 95010, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m028.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m028.jpg", "url": "https://titan-titan.com/item/m-028/", "diamond": true, "textured": false}, {"id": "sk-m-043", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, 0.02ct pink diamond", "nameJa": "ピンクダイヤモンド0.02ct 純チタン甲丸ペアリング", "pair": 85510, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m043_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m043_01.jpg", "url": "https://titan-titan.com/item/m-043/", "diamond": true, "textured": false}, {"id": "sk-m-098", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, 0.02ct pink diamond", "nameJa": "ピンクダイヤ0.02ct 純チタン平打ペアリング", "pair": 85510, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m098.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m098.jpg", "url": "https://titan-titan.com/item/m-098/", "diamond": true, "textured": false}, {"id": "sk-m-053", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, 0.02ct blue diamond", "nameJa": "ブルーダイヤモンド0.02ct 純チタン甲丸ペアリング", "pair": 84800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m053_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m053_01.jpg", "url": "https://titan-titan.com/item/m-053/", "diamond": true, "textured": false}, {"id": "sk-m-099", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, 0.02ct blue diamond", "nameJa": "ブルーダイヤモンド0.02ct 純チタン平打ペアリング", "pair": 84800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m099.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m099.jpg", "url": "https://titan-titan.com/item/m-099/", "diamond": true, "textured": false}, {"id": "sk-m-037", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, 0.03ct diamond", "nameJa": "ダイヤモンド0.03ct 純チタン甲丸ペアリング", "pair": 85510, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m037_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m037_01.jpg", "url": "https://titan-titan.com/item/m-037/", "diamond": true, "textured": false}, {"id": "sk-m-044", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, 0.03ct diamond", "nameJa": "ダイヤモンド0.03ct 純チタン平打ペアリング", "pair": 85510, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m044_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m044_01.jpg", "url": "https://titan-titan.com/item/m-044/", "diamond": true, "textured": false}, {"id": "sk-m-045", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, diamond and black diamond 0.03ct", "nameJa": "ダイヤモンド＆ブラックダイヤ0.03ct 純チタン平打ペアリング", "pair": 100470, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m045.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m045.jpg", "url": "https://titan-titan.com/item/m-045/", "diamond": true, "textured": false}, {"id": "sk-m-018", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, 0.03ct pink diamond", "nameJa": "ピンクダイヤモンド0.03ct 純チタン甲丸ペアリング", "pair": 88190, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/03/m018_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/03/m018_01.jpg", "url": "https://titan-titan.com/item/m-018/", "diamond": true, "textured": false}, {"id": "sk-m-101", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, 0.03ct pink diamond", "nameJa": "ピンクダイヤ0.03ct 純チタン平打ペアリング", "pair": 88190, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m101.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m101.jpg", "url": "https://titan-titan.com/item/m-101/", "diamond": true, "textured": false}, {"id": "sk-m-019", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, 0.03ct blue diamond", "nameJa": "ブルーダイヤモンド0.03ct 純チタン甲丸ペアリング", "pair": 88190, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/03/m019_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/03/m019_01.jpg", "url": "https://titan-titan.com/item/m-019/", "diamond": true, "textured": false}, {"id": "sk-m-102", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, 0.03ct blue diamond", "nameJa": "ブルーダイヤモンド0.03ct 純チタン平打ペアリング", "pair": 88190, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m102.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m102.jpg", "url": "https://titan-titan.com/item/m-102/", "diamond": true, "textured": false}, {"id": "sk-m-023", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, blue and pink diamonds 0.03ct", "nameJa": "ブルーダイヤ0.03ct＆ピンクダイヤ0.03ct純チタン甲丸ペアリング", "pair": 111180, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m023.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m023.jpg", "url": "https://titan-titan.com/item/m-023/", "diamond": true, "textured": false}, {"id": "sk-m-013", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded trilogy pair, 0.04ct diamonds", "nameJa": "ダイヤモンド合計0.04ct 純チタン甲丸ペア トリロジーリング", "pair": 112500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/03/m013_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/03/m013_01.jpg", "url": "https://titan-titan.com/item/m-013/", "diamond": true, "textured": false}, {"id": "sk-m-015", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded pair, three diamonds 0.04ct and black diamond", "nameJa": "ダイヤモンド3石合計0.04ct＆ブラックダイヤ0.01ct 純チタン甲丸ペアリング", "pair": 123500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m015.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m015.jpg", "url": "https://titan-titan.com/item/m-015/", "diamond": true, "textured": false}, {"id": "sk-m-057", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat trilogy pair, three diamonds 0.04ct", "nameJa": "ダイヤモンド3石0.04ct 純チタンペア平打トリロジーリング", "pair": 112500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m057.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m057.jpg", "url": "https://titan-titan.com/item/m-057/", "diamond": true, "textured": false}, {"id": "sk-m-058", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat pair, three diamonds 0.04ct and black diamond", "nameJa": "ダイヤモンド3石0.04ct＆ブラックダイヤ0.01ct 純チタン平打ペアリング", "pair": 123500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m058.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m058.jpg", "url": "https://titan-titan.com/item/m-058/", "diamond": true, "textured": false}, {"id": "sk-m-033", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded trilogy pair, 0.07ct diamonds", "nameJa": "ダイヤモンド合計0.07ct 純チタン甲丸ペア トリロジーリング", "pair": 120710, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m033_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m033_01.jpg", "url": "https://titan-titan.com/item/m-033/", "diamond": true, "textured": false}, {"id": "sk-m-036", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Rounded trilogy pair, 0.07ct diamonds and black diamond", "nameJa": "ダイヤモンド0.07ct＆ブラックダイヤ0.02ct 純チタン甲丸ペア トリロジーリング", "pair": 132510, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m036_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m036_01.jpg", "url": "https://titan-titan.com/item/m-036/", "diamond": true, "textured": false}, {"id": "sk-m-067", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat trilogy pair, 0.07ct diamonds", "nameJa": "ダイヤモンド合計0.07ct 純チタン平打ペアトリロジーリング", "pair": 120710, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/10/m067_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/10/m067_01.jpg", "url": "https://titan-titan.com/item/m-067/", "diamond": true, "textured": false}, {"id": "sk-m-035", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Flat trilogy pair, 0.07ct diamonds and black diamond", "nameJa": "ダイヤモンド0.07ct＆ブラックダイヤ0.02ct 純チタン平打ペア トリロジーリング", "pair": 132510, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/07/m035_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/07/m035_01.jpg", "url": "https://titan-titan.com/item/m-035/", "diamond": true, "textured": false}, {"id": "sk-m-041", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Milky Way texture rounded pair", "nameJa": "天の川テクスチャ 純チタン甲丸ペアリング", "pair": 89600, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m041_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m041_01.jpg", "url": "https://titan-titan.com/item/m-041/", "diamond": false, "textured": true}, {"id": "sk-m-062", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Textured line pair, diamond and pink diamond", "nameJa": "ダイヤモンド&ピンクダイヤ テクスチャライン 純チタンペアリング", "pair": 140100, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m062_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m062_01.jpg", "url": "https://titan-titan.com/item/m-062/", "diamond": true, "textured": true}, {"id": "sk-m-063", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Textured line pair, pink and black diamonds", "nameJa": "ダイヤモンド（ピンク&ブラック） テクスチャライン 純チタンペアリング", "pair": 204000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m063_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m063_01.jpg", "url": "https://titan-titan.com/item/m-063/", "diamond": true, "textured": true}, {"id": "sk-m-040", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Milky Way texture flat pair", "nameJa": "天の川テクスチャ 純チタン平打ペアリング", "pair": 89600, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m040_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m040_01.jpg", "url": "https://titan-titan.com/item/m-040/", "diamond": false, "textured": true}, {"id": "sk-m-017", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Blue line pair", "nameJa": "爽やかなブルーライン純チタンペアリング", "pair": 88400, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2025/01/m017_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2025/01/m017_01.jpg", "url": "https://titan-titan.com/item/m-017/", "diamond": false, "textured": false}, {"id": "sk-m-014", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Infinity design pair", "nameJa": "無限大インフィニティデザイン 純チタンペアリング", "pair": 84900, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m014_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m014_01.jpg", "url": "https://titan-titan.com/item/m-014/", "diamond": false, "textured": false}, {"id": "sk-m-048", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Cut design diamond pair", "nameJa": "カットデザインダイヤモンドペアリング", "pair": 142720, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m048_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m048_01.jpg", "url": "https://titan-titan.com/item/m-048/", "diamond": true, "textured": false}, {"id": "sk-m-027", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Classical arabesque engraved pair", "nameJa": "クラシカルな唐草模様 純チタン彫金ペアリング", "pair": 148800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m027_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m027_01.jpg", "url": "https://titan-titan.com/item/m-027/", "diamond": false, "textured": false}, {"id": "sk-m-046", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Cherry blossom engraved pair", "nameJa": "満開の桜が手元を彩る 純チタン彫金ペアリング", "pair": 157600, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m046_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m046_01.jpg", "url": "https://titan-titan.com/item/m-046/", "diamond": false, "textured": false}, {"id": "sk-m-052", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Antique hand-engraved pair", "nameJa": "古雅を愉しむ手彫り 純チタン彫金ペアリング", "pair": 149990, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m052_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m052_01.jpg", "url": "https://titan-titan.com/item/m-052/", "diamond": false, "textured": false}, {"id": "sk-m-047", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Classical ivy engraved pair", "nameJa": "クラシカルなツタ模様 純チタン彫金ペアリング", "pair": 140000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m047_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m047_01.jpg", "url": "https://titan-titan.com/item/m-047/", "diamond": false, "textured": false}, {"id": "sk-m-094", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Hand-engraved vine pair", "nameJa": "手彫りのツル草模様 純チタン彫金ペアリング", "pair": 148800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/10/m094_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/10/m094_01.jpg", "url": "https://titan-titan.com/item/m-094/", "diamond": false, "textured": false}, {"id": "sk-m-087", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Asymmetric bamboo pair, platinum and pink gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンペアリング（アシンメトリー・プラチナ＆ピンクゴールド）", "pair": 199000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-087.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-087.jpg", "url": "https://titan-titan.com/item/m-087/", "diamond": false, "textured": false}, {"id": "sk-m-071", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Bamboo motif pair, platinum and yellow gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンリング（プラチナ＆イエローゴールド）", "pair": 199000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-071.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-071.jpg", "url": "https://titan-titan.com/item/m-071/", "diamond": false, "textured": false}, {"id": "sk-m-072", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Bamboo motif pair, platinum", "nameJa": "異素材コンビ バンブーモチーフ純チタンリング（プラチナ）", "pair": 204800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-072.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-072.jpg", "url": "https://titan-titan.com/item/m-072/", "diamond": false, "textured": false}, {"id": "sk-m-073", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Bamboo motif pair, yellow gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンリング（イエローゴールド）", "pair": 194000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-073.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-073.jpg", "url": "https://titan-titan.com/item/m-073/", "diamond": false, "textured": false}, {"id": "sk-m-077", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Bamboo motif pair, yellow and pink gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンリング（イエローゴールド＆ピンクゴールド）", "pair": 194000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-077.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-077.jpg", "url": "https://titan-titan.com/item/m-077/", "diamond": false, "textured": false}, {"id": "sk-m-076", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Bamboo motif pair, platinum and pink gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンリング（プラチナ＆ピンクゴールド）", "pair": 199000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-076.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-076.jpg", "url": "https://titan-titan.com/item/m-076/", "diamond": false, "textured": false}, {"id": "sk-m-095", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Bamboo motif pair, pink gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンペアリング（ピンクゴールド）", "pair": 194000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2023/02/m-095.jpg", "full": "https://titan-titan.com/wp-content/uploads/2023/02/m-095.jpg", "url": "https://titan-titan.com/item/m-095/", "diamond": false, "textured": false}, {"id": "sk-m-096", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Asymmetric bamboo pair, pink gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンペアリング（アシンメトリー・ピンクゴールド）", "pair": 194000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2023/02/m-096.jpg", "full": "https://titan-titan.com/wp-content/uploads/2023/02/m-096.jpg", "url": "https://titan-titan.com/item/m-096/", "diamond": false, "textured": false}, {"id": "sk-m-086", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Asymmetric bamboo pair, platinum and yellow gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンペアリング（アシンメトリー・プラチナ＆イエローゴールド）", "pair": 199000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-086.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-086.jpg", "url": "https://titan-titan.com/item/m-086/", "diamond": false, "textured": false}, {"id": "sk-m-088", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Asymmetric bamboo pair, yellow and pink gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンペアリング（アシンメトリー・イエローゴールド＆ピンクゴールド）", "pair": 194000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-088.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-088.jpg", "url": "https://titan-titan.com/item/m-088/", "diamond": false, "textured": false}, {"id": "sk-m-085", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Asymmetric bamboo pair, yellow gold", "nameJa": "異素材コンビ バンブーモチーフ純チタンペアリング（アシンメトリー・イエローゴールド）", "pair": 194000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-085.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-085.jpg", "url": "https://titan-titan.com/item/m-085/", "diamond": false, "textured": false}, {"id": "sk-m-084", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Asymmetric bamboo pair, platinum", "nameJa": "異素材コンビ バンブーモチーフ純チタンペアリング（アシンメトリー・プラチナ）", "pair": 204800, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-084.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-084.jpg", "url": "https://titan-titan.com/item/m-084/", "diamond": false, "textured": false}, {"id": "sk-m-093", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Titanium with yellow and pink gold pair", "nameJa": "イエローゴールド＆ピンクゴールド 純チタン異素材コンビペアリング", "pair": 217000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-093.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-093.jpg", "url": "https://titan-titan.com/item/m-093/", "diamond": false, "textured": false}, {"id": "sk-m-092", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Titanium with platinum and pink gold pair", "nameJa": "プラチナ×＆ピンクゴールド 純チタン異素材コンビペアリング", "pair": 222500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-092.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-092.jpg", "url": "https://titan-titan.com/item/m-092/", "diamond": false, "textured": false}, {"id": "sk-m-091", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Titanium with platinum and yellow gold pair", "nameJa": "プラチナ＆イエローゴールド 純チタン異素材コンビペアリング", "pair": 222500, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-091.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-091.jpg", "url": "https://titan-titan.com/item/m-091/", "diamond": false, "textured": false}, {"id": "sk-m-090", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Titanium and yellow gold two-metal pair", "nameJa": "イエローゴールド＆純チタン異素材コンビペアリング", "pair": 217000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-090.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-090.jpg", "url": "https://titan-titan.com/item/m-090/", "diamond": false, "textured": false}, {"id": "sk-m-089", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium + gold or platinum", "name": "Titanium and platinum two-metal pair", "nameJa": "プラチナ＆純チタン異素材コンビペアリング", "pair": 228000, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2022/03/m-089.jpg", "full": "https://titan-titan.com/wp-content/uploads/2022/03/m-089.jpg", "url": "https://titan-titan.com/item/m-089/", "diamond": false, "textured": false}, {"id": "sk-m-022", "shop": "Shimada Kobo", "brand": "Shimada Kobo", "metal": "Titanium", "name": "Blue diamond trilogy pair", "nameJa": "上品なブルーダイヤモンド 純チタントリロジーペアリング", "pair": 182400, "detail": "Price for the pair", "thumb": "https://titan-titan.com/wp-content/uploads/2024/09/m022_01.jpg", "full": "https://titan-titan.com/wp-content/uploads/2024/09/m022_01.jpg", "url": "https://titan-titan.com/item/m-022/", "diamond": true, "textured": false}, {"id": "bp-e38090titanioe38091no11", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 11", "nameJa": "TITANIO No.11 上 ", "pair": 95920, "detail": "¥47,960 + ¥47,960 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/ce3cd307fa8b8b2a426279565eae2698.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/ce3cd307fa8b8b2a426279565eae2698.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no11/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no2", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 2", "nameJa": "TITANIO No.2 右 ", "pair": 79640, "detail": "¥39,820 + ¥39,820 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/202.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/202.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no2/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no5", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 5", "nameJa": "TITANIO No.5 右 ", "pair": 94600, "detail": "¥47,300 + ¥47,300 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/501.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/501.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no5/", "diamond": false, "textured": false}, {"id": "bp-itanioe38091e8889ee6a19c", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO Maizakura", "nameJa": "TITANIO MAIZAKURA -舞桜- ", "pair": 150040, "detail": "¥75,020 per ring", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/7.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/7.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91%e8%88%9e%e6%a1%9c/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no6", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 6", "nameJa": "TITANIO No.6 右 ", "pair": 88880, "detail": "¥44,440 + ¥44,440 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/60.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/60.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no6/", "diamond": false, "textured": false}, {"id": "bp-terrametalcreek", "shop": "BIJOUPIKO", "brand": "SORA", "metal": "Titanium", "name": "SORA Terrametal Creek", "nameJa": "SORA 【テラメタルシリーズ】CREEK -クリーク- 左 ", "pair": 473000, "detail": "¥229,900 + ¥243,100 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_creek.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_creek.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/terrametal-creek/", "diamond": false, "textured": false}, {"id": "bp-itanioe38091e98e9ae79bae", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO Tsuchime", "nameJa": "TITANIO TSUCHIME -鎚目- ", "pair": 146080, "detail": "¥73,040 per ring", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/5.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/5.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91%e9%8e%9a%e7%9b%ae/", "diamond": false, "textured": true}, {"id": "bp-terrametalfjord", "shop": "BIJOUPIKO", "brand": "SORA", "metal": "Titanium", "name": "SORA Terrametal Fjord", "nameJa": "SORA 【テラメタルシリーズ】FJORD -フィヨルド- 左 ", "pair": 524700, "detail": "¥256,300 + ¥268,400 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_fjord.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_fjord.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/terrametal-fjord/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no10", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 10", "nameJa": "TITANIO No.10 右 ", "pair": 108680, "detail": "¥54,340 + ¥54,340 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/titanio.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/titanio.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no10/", "diamond": false, "textured": false}, {"id": "bp-38090titanioe38091eterno", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO Eterno", "nameJa": "TITANIO ETERNO -エテルノ- 右 ", "pair": 173800, "detail": "¥86,900 + ¥86,900 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/eterno.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/eterno.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91eterno/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no7", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 7", "nameJa": "TITANIO No.7 右 ", "pair": 93280, "detail": "¥46,640 + ¥46,640 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/70.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/70.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no7/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no9", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 9", "nameJa": "TITANIO No.9 右 ", "pair": 102080, "detail": "¥51,040 + ¥51,040 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/90.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/90.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no9/", "diamond": false, "textured": false}, {"id": "bp-terrametalswell", "shop": "BIJOUPIKO", "brand": "SORA", "metal": "Titanium", "name": "SORA Terrametal Swell", "nameJa": "SORA 【テラメタルシリーズ】SWELL -スウェル- 左 ", "pair": 498300, "detail": "¥240,900 + ¥257,400 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2022/07/TERAMETAL_swell.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2022/07/TERAMETAL_swell.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/terrametal-swell/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no4", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 4", "nameJa": "TITANIO No.4 右 ", "pair": 88440, "detail": "¥44,220 + ¥44,220 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/401.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/401.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no4/", "diamond": false, "textured": false}, {"id": "bp-e38091e3838fe383bce38388", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO Heart", "nameJa": "TITANIO HEART -ハート- 右 ", "pair": 122320, "detail": "¥59,620 + ¥62,700 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/21.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/21.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91%e3%83%8f%e3%83%bc%e3%83%88/", "diamond": false, "textured": false}, {"id": "bp-8090titanioe38091giurare", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO Giurare", "nameJa": "TITANIO GIURARE -ジュラーレ- 右 ", "pair": 187000, "detail": "¥93,500 + ¥93,500 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/giurare.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/giurare.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91giurare/", "diamond": false, "textured": false}, {"id": "bp-terrametalortus", "shop": "BIJOUPIKO", "brand": "SORA", "metal": "Titanium", "name": "SORA Terrametal Ortus", "nameJa": "SORA 【テラメタルシリーズ】ORTUS -オルトゥス- 上 ", "pair": 481800, "detail": "¥240,900 + ¥240,900 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_ortus.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_ortus.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/terrametal-ortus/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no3", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 3", "nameJa": "TITANIO No.3 右 ", "pair": 99440, "detail": "¥49,720 + ¥49,720 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/301.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/301.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no3/", "diamond": false, "textured": false}, {"id": "bp-beginset", "shop": "BIJOUPIKO", "brand": "BONDS", "metal": "Titanium", "name": "BONDS Begin", "nameJa": "BONDS Begin -はじまり- 左 ", "pair": 49500, "detail": "¥24,750 + ¥24,750 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2026/05/d0ea0742ec6166077154d7ba3f56b5eb.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2026/05/d0ea0742ec6166077154d7ba3f56b5eb.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/begin_set/", "diamond": false, "textured": false}, {"id": "bp-terrametalcalla", "shop": "BIJOUPIKO", "brand": "SORA", "metal": "Titanium", "name": "SORA Terrametal Calla", "nameJa": "SORA 【テラメタルシリーズ】CALLA -カラ- 左 ", "pair": 468600, "detail": "¥224,400 + ¥244,200 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_calla.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_calla.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/terrametal-calla/", "diamond": false, "textured": false}, {"id": "bp-38090titanioe38091coppia", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO Coppia", "nameJa": "TITANIO COPPIA -コッピア- 右 ", "pair": 193600, "detail": "¥96,800 + ¥96,800 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/coppia.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/coppia.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91coppia/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no8", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 8", "nameJa": "TITANIO No.8 右 ", "pair": 95920, "detail": "¥47,960 + ¥47,960 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/80.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/80.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no8/", "diamond": false, "textured": false}, {"id": "bp-e38090titanioe38091no1", "shop": "BIJOUPIKO", "brand": "TITANIO", "metal": "Titanium", "name": "TITANIO No. 1", "nameJa": "TITANIO No.1 右 ", "pair": 75680, "detail": "¥37,840 + ¥37,840 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2016/07/d3b797691bb8401fe1ed3ef75afc824a.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2016/07/d3b797691bb8401fe1ed3ef75afc824a.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/%e3%80%90titanio%e3%80%91no1/", "diamond": false, "textured": false}, {"id": "bp-terrametalganga", "shop": "BIJOUPIKO", "brand": "SORA", "metal": "Titanium", "name": "SORA Terrametal Ganga", "nameJa": "SORA 【テラメタルシリーズ】GANGA -ガンガ- 上 ", "pair": 502700, "detail": "¥245,300 + ¥257,400 for the two rings", "thumb": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_ganga.jpg", "full": "https://bijoupiko.com/wp-content/uploads/2022/07/terra_ganga.jpg", "url": "https://bijoupiko.com/bridal/bridalring/wedding/terrametal-ganga/", "diamond": false, "textured": false}, {"id": "fj-the-moon", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "The moon", "nameJa": "", "pair": 198000, "detail": "¥99,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_f9a54df537284534ad36d8f8e5bb5bfd~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_f9a54df537284534ad36d8f8e5bb5bfd~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_f9a54df537284534ad36d8f8e5bb5bfd~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/the-moon", "diamond": false, "textured": false, "pick": false}, {"id": "fj-the-sun", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "The sun", "nameJa": "", "pair": 198000, "detail": "¥99,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_0d26fb32c587418a9ea281617bbaac92~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_0d26fb32c587418a9ea281617bbaac92~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_0d26fb32c587418a9ea281617bbaac92~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/the-sun", "diamond": false, "textured": false, "pick": false}, {"id": "fj-parallel", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Parallel", "nameJa": "", "pair": 264000, "detail": "¥132,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_16f62ba229894b178b4930f6376f7358~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_16f62ba229894b178b4930f6376f7358~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_16f62ba229894b178b4930f6376f7358~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/parallel", "diamond": false, "textured": false, "pick": false}, {"id": "fj-dia-parallel", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia parallel", "nameJa": "", "pair": 308000, "detail": "¥154,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_49e81c7c1e094c89a591f37b8f152cf6~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_49e81c7c1e094c89a591f37b8f152cf6~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_49e81c7c1e094c89a591f37b8f152cf6~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/dia-parallel", "diamond": true, "textured": false, "pick": false}, {"id": "fj-dia5-parallel", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia5 parallel", "nameJa": "", "pair": 299200, "detail": "Her ring ¥178,200. Our pair with ice crack: ¥299,200", "thumb": "https://static.wixstatic.com/media/8fbcc2_d7ac8282a05d4fe19fa04d055fcf8108~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_d7ac8282a05d4fe19fa04d055fcf8108~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_d7ac8282a05d4fe19fa04d055fcf8108~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/dia5-parallel", "diamond": true, "textured": false, "pick": true}, {"id": "fj-dia7-parallel-1", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia7 parallel", "nameJa": "", "pair": 391600, "detail": "¥195,800 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_b69d8deb69094c56b5cf1c13862504bf~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_b69d8deb69094c56b5cf1c13862504bf~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_b69d8deb69094c56b5cf1c13862504bf~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/dia7-parallel-1", "diamond": true, "textured": false, "pick": false}, {"id": "fj-dia9-parallel", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia9 parallel", "nameJa": "", "pair": 426800, "detail": "¥213,400 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_55d73c1c92c7403291334d1021fe12dd~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_55d73c1c92c7403291334d1021fe12dd~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_55d73c1c92c7403291334d1021fe12dd~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/dia9-parallel", "diamond": true, "textured": false, "pick": false}, {"id": "fj-parallel-flow", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Parallel flow", "nameJa": "", "pair": 286000, "detail": "¥143,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_68c4083c1b7346b3b5848d2f869f0ec5~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_68c4083c1b7346b3b5848d2f869f0ec5~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_68c4083c1b7346b3b5848d2f869f0ec5~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/parallel-flow", "diamond": false, "textured": false, "pick": false}, {"id": "fj-dia-parallel-flow", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia5 parallel flow", "nameJa": "", "pair": 378400, "detail": "¥189,200 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_1249032c726f4bc48abd1b2d3d3f47f7~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_1249032c726f4bc48abd1b2d3d3f47f7~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_1249032c726f4bc48abd1b2d3d3f47f7~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/dia-parallel-flow", "diamond": true, "textured": false, "pick": false}, {"id": "fj-orbit", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Orbit", "nameJa": "", "pair": 330000, "detail": "¥165,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_8f5fc435acaf461d8b6505bc492032f0~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_8f5fc435acaf461d8b6505bc492032f0~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_8f5fc435acaf461d8b6505bc492032f0~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/orbit", "diamond": false, "textured": false, "pick": false}, {"id": "fj-polar-night", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Polar night", "nameJa": "", "pair": 275000, "detail": "¥137,500 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_b6bdfc4e5fb840449387d43378e13e7f~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_b6bdfc4e5fb840449387d43378e13e7f~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_b6bdfc4e5fb840449387d43378e13e7f~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/polar-night", "diamond": false, "textured": false, "pick": false}, {"id": "fj-polarnight-flow", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Polar night flow", "nameJa": "", "pair": 297000, "detail": "¥148,500 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_c266b2ddace740358018251cd4869174~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_c266b2ddace740358018251cd4869174~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_c266b2ddace740358018251cd4869174~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/polarnight-flow", "diamond": false, "textured": false, "pick": false}, {"id": "fj-lips", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Lips", "nameJa": "", "pair": 264000, "detail": "¥132,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_5e521af46c954e3ea81711e67eac39ed~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_5e521af46c954e3ea81711e67eac39ed~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_5e521af46c954e3ea81711e67eac39ed~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/lips", "diamond": false, "textured": false, "pick": false}, {"id": "fj-crescent", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Crescent", "nameJa": "", "pair": 275000, "detail": "¥137,500 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_179c3068aa2146aa86bc3896854fda8a~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_179c3068aa2146aa86bc3896854fda8a~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_179c3068aa2146aa86bc3896854fda8a~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/crescent", "diamond": false, "textured": false, "pick": false}, {"id": "fj-dia-crescent", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia crescent", "nameJa": "", "pair": 367400, "detail": "¥183,700 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_a597fa2ffb5c4887a9868bbc160b9cca~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_a597fa2ffb5c4887a9868bbc160b9cca~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_a597fa2ffb5c4887a9868bbc160b9cca~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/dia-crescent", "diamond": true, "textured": false, "pick": false}, {"id": "fj-horizon-i", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Horizon I", "nameJa": "", "pair": 264000, "detail": "¥132,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_6f7e04d1367a4bf399479ea4c0742450~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_6f7e04d1367a4bf399479ea4c0742450~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_6f7e04d1367a4bf399479ea4c0742450~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/horizon-i", "diamond": false, "textured": false, "pick": false}, {"id": "fj-horizon-v", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Horizon V", "nameJa": "", "pair": 286000, "detail": "¥143,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_63f4acbfe4fc4e40bb00fa7e7ab7f094~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_63f4acbfe4fc4e40bb00fa7e7ab7f094~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_63f4acbfe4fc4e40bb00fa7e7ab7f094~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/horizon-v", "diamond": false, "textured": false, "pick": false}, {"id": "fj-growth", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Growth", "nameJa": "", "pair": 264000, "detail": "¥132,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_4b452c6b61d346b5a2fc46246023033c~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_4b452c6b61d346b5a2fc46246023033c~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_4b452c6b61d346b5a2fc46246023033c~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/growth", "diamond": false, "textured": false, "pick": false}, {"id": "fj-envelop", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Envelop", "nameJa": "", "pair": 264000, "detail": "¥132,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_ae895bb56a4f4a359dddde2d8d2b4e33~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_ae895bb56a4f4a359dddde2d8d2b4e33~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_ae895bb56a4f4a359dddde2d8d2b4e33~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/envelop", "diamond": false, "textured": false, "pick": false}, {"id": "fj-rise", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Rise", "nameJa": "", "pair": 242000, "detail": "¥121,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_4af56d25e2304b1bb7fda139562457c5~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_4af56d25e2304b1bb7fda139562457c5~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_4af56d25e2304b1bb7fda139562457c5~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/rise", "diamond": false, "textured": false, "pick": false}, {"id": "fj-meteorite-small", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Meteorite small", "nameJa": "", "pair": 242000, "detail": "¥121,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_79f6d4807cd9438996132e85c76cf2e8~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_79f6d4807cd9438996132e85c76cf2e8~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_79f6d4807cd9438996132e85c76cf2e8~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/meteorite-small", "diamond": false, "textured": true, "pick": false}, {"id": "fj-meteorite-medium", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Meteorite medium", "nameJa": "", "pair": 242000, "detail": "¥121,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_0270b575531647378a9eef56687f04ca~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_0270b575531647378a9eef56687f04ca~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_0270b575531647378a9eef56687f04ca~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/meteorite-medium", "diamond": false, "textured": true, "pick": false}, {"id": "fj-meteorite-large", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Meteorite large", "nameJa": "", "pair": 242000, "detail": "¥121,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_95cfe06ce94c450abba9b83434724623~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_95cfe06ce94c450abba9b83434724623~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_95cfe06ce94c450abba9b83434724623~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/meteorite-large", "diamond": false, "textured": true, "pick": false}, {"id": "fj-ice-crack", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Ice crack", "nameJa": "", "pair": 299200, "detail": "His ring ¥121,000. Our pair with dia5 parallel: ¥299,200", "thumb": "https://static.wixstatic.com/media/8fbcc2_8b066657035d4d56ad031c5c58e3207e~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_8b066657035d4d56ad031c5c58e3207e~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_8b066657035d4d56ad031c5c58e3207e~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/ice-crack", "diamond": false, "textured": true, "pick": true}, {"id": "fj-aurora", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Aurora", "nameJa": "", "pair": 242000, "detail": "¥121,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_c4864e7637d64644b37374bb4403db74~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_c4864e7637d64644b37374bb4403db74~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_c4864e7637d64644b37374bb4403db74~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/aurora", "diamond": false, "textured": false, "pick": false}, {"id": "fj-ray-in", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Ray in", "nameJa": "", "pair": 220000, "detail": "¥110,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_ba083c7584584a22987a6ac03d8cc96b~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_ba083c7584584a22987a6ac03d8cc96b~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_ba083c7584584a22987a6ac03d8cc96b~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/ray-in", "diamond": false, "textured": false, "pick": false}, {"id": "fj-stream", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Stream", "nameJa": "", "pair": 242000, "detail": "¥121,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_c14a8506e3624fb6ae1411894a7bd48e~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_c14a8506e3624fb6ae1411894a7bd48e~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_c14a8506e3624fb6ae1411894a7bd48e~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/stream", "diamond": false, "textured": false, "pick": false}, {"id": "fj-sunset", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Sunset", "nameJa": "", "pair": 319000, "detail": "¥159,500 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_86de9e2098f7463b939d58dd9ac542e7~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_86de9e2098f7463b939d58dd9ac542e7~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_86de9e2098f7463b939d58dd9ac542e7~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/sunset", "diamond": false, "textured": false, "pick": false}, {"id": "fj-night-sea", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Night sea", "nameJa": "", "pair": 286000, "detail": "¥143,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_03ceb4c36c8b47b0816722de505fd9ae~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_03ceb4c36c8b47b0816722de505fd9ae~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_03ceb4c36c8b47b0816722de505fd9ae~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/night-sea", "diamond": false, "textured": false, "pick": false}, {"id": "fj-night-sea-flat", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Night sea flat", "nameJa": "", "pair": 286000, "detail": "¥143,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_2466761e6eed40acbe258bd5c31772f5~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_2466761e6eed40acbe258bd5c31772f5~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_2466761e6eed40acbe258bd5c31772f5~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/night-sea-flat", "diamond": false, "textured": false, "pick": false}, {"id": "fj-milgrain", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Milgrain", "nameJa": "", "pair": 308000, "detail": "¥154,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_5ca7e0554f1940dc8bcd17e610b527fd~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_5ca7e0554f1940dc8bcd17e610b527fd~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_5ca7e0554f1940dc8bcd17e610b527fd~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/milgrain", "diamond": false, "textured": false, "pick": false}, {"id": "fj-palece-milgrain", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Palace milgrain", "nameJa": "", "pair": 330000, "detail": "¥165,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_57e24a705f6c4bd1870245f6fa0b1665~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_57e24a705f6c4bd1870245f6fa0b1665~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_57e24a705f6c4bd1870245f6fa0b1665~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/palece-milgrain", "diamond": false, "textured": false, "pick": false}, {"id": "fj-royal-milgrain", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Royal milgrain", "nameJa": "", "pair": 286000, "detail": "¥143,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_7cdc55da38eb4494b63f879b327e890b~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_7cdc55da38eb4494b63f879b327e890b~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_7cdc55da38eb4494b63f879b327e890b~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/royal-milgrain", "diamond": false, "textured": false, "pick": false}, {"id": "fj-venus", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Venus", "nameJa": "", "pair": 242000, "detail": "¥121,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_1b23b72c5e474dc0b9ef60ac64606cb9~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_1b23b72c5e474dc0b9ef60ac64606cb9~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_1b23b72c5e474dc0b9ef60ac64606cb9~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/venus", "diamond": false, "textured": false, "pick": false}, {"id": "fj-wintertriangle", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Winter triangle", "nameJa": "", "pair": 264000, "detail": "¥132,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_f48a327d420e405194d5a800f4ed4d9f~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_f48a327d420e405194d5a800f4ed4d9f~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_f48a327d420e405194d5a800f4ed4d9f~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/wintertriangle", "diamond": false, "textured": false, "pick": false}, {"id": "fj-twinkle", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Twinkle", "nameJa": "", "pair": 264000, "detail": "¥132,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_a60a96b82a7c453bad061db997801dc2~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_a60a96b82a7c453bad061db997801dc2~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_a60a96b82a7c453bad061db997801dc2~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/twinkle", "diamond": false, "textured": false, "pick": false}, {"id": "fj-princess", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Princess", "nameJa": "", "pair": 374000, "detail": "¥187,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_5fe62b3a77114ede9bfb0b1dc6d5d990~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_5fe62b3a77114ede9bfb0b1dc6d5d990~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_5fe62b3a77114ede9bfb0b1dc6d5d990~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/princess", "diamond": false, "textured": false, "pick": false}, {"id": "fj-night-princess", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Night princess", "nameJa": "", "pair": 330000, "detail": "¥165,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_31873b68227d46f898061fde2acb4758~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_31873b68227d46f898061fde2acb4758~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_31873b68227d46f898061fde2acb4758~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/night-princess", "diamond": false, "textured": false, "pick": false}, {"id": "fj-linea", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Linea", "nameJa": "", "pair": 440000, "detail": "¥220,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_ec0c24b4aae84aab96ce3a96a6de483b~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_ec0c24b4aae84aab96ce3a96a6de483b~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_ec0c24b4aae84aab96ce3a96a6de483b~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/linea", "diamond": false, "textured": false, "pick": false}, {"id": "fj-dia-eternity", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia eternity", "nameJa": "", "pair": 473000, "detail": "¥236,500 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_48d94240a13c4fbe97d98588e6d097a1~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_48d94240a13c4fbe97d98588e6d097a1~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_48d94240a13c4fbe97d98588e6d097a1~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/dia-eternity", "diamond": true, "textured": false, "pick": false}, {"id": "fj-night-eternity", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia night eternity", "nameJa": "", "pair": 341000, "detail": "¥170,500 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_eaad429fb5294cd08441c33ad63981ba~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_eaad429fb5294cd08441c33ad63981ba~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_eaad429fb5294cd08441c33ad63981ba~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/night-eternity", "diamond": true, "textured": false, "pick": false}, {"id": "fj-milky-way", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Milky way", "nameJa": "", "pair": 429000, "detail": "¥214,500 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_b7bd0d48ddc041a384573100b9ee622e~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_b7bd0d48ddc041a384573100b9ee622e~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_b7bd0d48ddc041a384573100b9ee622e~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/milky-way", "diamond": false, "textured": false, "pick": false}, {"id": "fj-path-of-brilliance", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Path of brilliance", "nameJa": "", "pair": 407000, "detail": "¥203,500 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_09dac79bb68a4a7e86fa3e56e676f079~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_09dac79bb68a4a7e86fa3e56e676f079~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_09dac79bb68a4a7e86fa3e56e676f079~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/path-of-brilliance", "diamond": false, "textured": false, "pick": false}, {"id": "fj-dia-drop", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Dia drop", "nameJa": "", "pair": 343200, "detail": "¥171,600 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_b49117755e5a4207abc9907bb519c878~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_b49117755e5a4207abc9907bb519c878~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_b49117755e5a4207abc9907bb519c878~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/dia-drop", "diamond": true, "textured": false, "pick": false}, {"id": "fj-drop", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Drop", "nameJa": "", "pair": 330000, "detail": "¥165,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_2ca5744464014bcb8fafef7043b555f6~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_2ca5744464014bcb8fafef7043b555f6~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_2ca5744464014bcb8fafef7043b555f6~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/drop", "diamond": false, "textured": false, "pick": false}, {"id": "fj-wit", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Wit", "nameJa": "", "pair": 308000, "detail": "¥154,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_4ce6884e40994fa1935930a2c79ba6a2~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_4ce6884e40994fa1935930a2c79ba6a2~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_4ce6884e40994fa1935930a2c79ba6a2~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/wit", "diamond": false, "textured": false, "pick": false}, {"id": "fj-locus", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Locus", "nameJa": "", "pair": 330000, "detail": "¥165,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_6663ed2345504cb9a9bb4db1ab0c1633~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_6663ed2345504cb9a9bb4db1ab0c1633~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_6663ed2345504cb9a9bb4db1ab0c1633~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/locus", "diamond": false, "textured": false, "pick": false}, {"id": "fj-locus2", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Locus Ⅱ", "nameJa": "", "pair": 330000, "detail": "¥165,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_aa57615af1944ac0b153f03c37564160~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_aa57615af1944ac0b153f03c37564160~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_aa57615af1944ac0b153f03c37564160~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/locus2", "diamond": false, "textured": false, "pick": false}, {"id": "fj-noble", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Noble", "nameJa": "", "pair": 330000, "detail": "¥165,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_a369d5844bf0477ea3eeb94d34b52008~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_a369d5844bf0477ea3eeb94d34b52008~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_a369d5844bf0477ea3eeb94d34b52008~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/noble", "diamond": false, "textured": false, "pick": false}, {"id": "fj-gold-ivy", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Gold ivy", "nameJa": "", "pair": 330000, "detail": "¥165,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_a8f9e8fdc2bb4dc6879d8dd0a94acdc7~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_a8f9e8fdc2bb4dc6879d8dd0a94acdc7~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_a8f9e8fdc2bb4dc6879d8dd0a94acdc7~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/gold-ivy", "diamond": false, "textured": false, "pick": false}, {"id": "fj-gold-envelop", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Gold envelop", "nameJa": "", "pair": 374000, "detail": "¥187,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_109ff74b6b164f83aa3e6a4d66a4aa42~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_109ff74b6b164f83aa3e6a4d66a4aa42~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_109ff74b6b164f83aa3e6a4d66a4aa42~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/gold-envelop", "diamond": false, "textured": false, "pick": false}, {"id": "fj-locus-milgrain", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Locus milgrain", "nameJa": "", "pair": 352000, "detail": "¥176,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_85530a5bc23c4086b89790e1a2a3adb3~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_85530a5bc23c4086b89790e1a2a3adb3~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_85530a5bc23c4086b89790e1a2a3adb3~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/locus-milgrain", "diamond": false, "textured": false, "pick": false}, {"id": "fj-harmony", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Harmony", "nameJa": "", "pair": 396000, "detail": "¥198,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_79aa1c8523494057bf4d58e263f34139~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_79aa1c8523494057bf4d58e263f34139~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_79aa1c8523494057bf4d58e263f34139~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/harmony", "diamond": false, "textured": false, "pick": false}, {"id": "fj-more-harmony", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "More harmony", "nameJa": "", "pair": 418000, "detail": "¥209,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_1de5979fd331406d804fa9590719177a~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_1de5979fd331406d804fa9590719177a~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_1de5979fd331406d804fa9590719177a~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/more-harmony", "diamond": false, "textured": false, "pick": false}, {"id": "fj-eclipse-milgrain", "shop": "Fujishima", "brand": "Fujishima", "metal": "Tantalum", "name": "Eclipse milgrain", "nameJa": "", "pair": 506000, "detail": "¥253,000 per ring, pair shown as two", "thumb": "https://static.wixstatic.com/media/8fbcc2_914043bd8ec24cf8bfff92cdeb74d0fa~mv2.jpg/v1/fill/w_640,h_640,al_c,q_85/8fbcc2_914043bd8ec24cf8bfff92cdeb74d0fa~mv2.jpg", "full": "https://static.wixstatic.com/media/8fbcc2_914043bd8ec24cf8bfff92cdeb74d0fa~mv2.jpg", "url": "https://www.masayoshifujishima.com/product-page/eclipse-milgrain", "diamond": false, "textured": false, "pick": false}];
+const SHOPS = {"BIJOUPIKO": "Bridal chain with stores in Ginza, Omotesando and Ueno-Okachimachi, where you can try these on. Sells TITANIO, BONDS and SORA titanium rings.", "Fujishima": "Small Tokyo atelier making tantalum rings to order. Where our current pick is from.", "Shimada Kobo": "Pure titanium specialist (titan-titan.com) selling pairs online. Sells a ¥1,490 pair of titanium sample rings to try the feel and size at home."};
+const PICK_TOTAL = 299200;
+
+const $ = id => document.getElementById(id);
+const yen = n => '¥' + n.toLocaleString('ja-JP');
+const state = {
+  q: '', sort: 'price', shops: new Set(), metals: new Set(),
+  diamond: false, textured: false, budget: 0, favOnly: false,
+  compact: localStorage.getItem('ringCompact') === '1'
+};
+let favs = new Set(JSON.parse(localStorage.getItem('ringFavs') || '[]'));
+const saveFavs = () => localStorage.setItem('ringFavs', JSON.stringify([...favs]));
+let shown = [];
+
+$('lede').textContent = `${RINGS.length} wedding rings from ${Object.keys(SHOPS).length} shops, each priced as a pair. Tap a photo to see it full screen and zoom in. Tap the heart to save the ones you like.`;
+
+/* Filter chips */
+const metals = [...new Set(RINGS.map(r => r.metal))];
+const filterDefs = [
+  { label: 'Shop', chips: Object.keys(SHOPS).map(s => ({ text: s, on: () => state.shops.has(s), toggle: () => toggleSet(state.shops, s) })) },
+  { label: 'Metal', chips: metals.map(m => ({ text: m, on: () => state.metals.has(m), toggle: () => toggleSet(state.metals, m) })) },
+  { label: 'Style', chips: [
+    { text: 'Diamonds', on: () => state.diamond, toggle: () => state.diamond = !state.diamond },
+    { text: 'Hammered or textured', on: () => state.textured, toggle: () => state.textured = !state.textured } ] },
+  { label: 'Pair under', chips: [100000, 150000, 200000].map(b => ({ text: '¥' + (b / 1000) + 'k', on: () => state.budget === b, toggle: () => state.budget = state.budget === b ? 0 : b })) },
+  { label: '', chips: [{ text: '♥ Favourites', cls: 'favchip', on: () => state.favOnly, toggle: () => state.favOnly = !state.favOnly }] }
+];
+function toggleSet(set, v) { set.has(v) ? set.delete(v) : set.add(v); }
+function drawFilters() {
+  $('filters').innerHTML = '';
+  filterDefs.forEach(g => {
+    const div = document.createElement('div'); div.className = 'group';
+    if (g.label) { const s = document.createElement('span'); s.textContent = g.label; div.append(s); }
+    g.chips.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'chip ' + (c.cls || ''); b.textContent = c.text;
+      b.setAttribute('aria-pressed', c.on());
+      b.onclick = () => { c.toggle(); drawFilters(); render(); };
+      div.append(b);
+    });
+    $('filters').append(div);
+  });
+}
+
+/* Card size */
+function setSize(compact) {
+  state.compact = compact; localStorage.setItem('ringCompact', compact ? '1' : '0');
+  $('grid').classList.toggle('compact', compact);
+  $('sizeSmall').setAttribute('aria-pressed', compact); $('sizeLarge').setAttribute('aria-pressed', !compact);
+}
+$('sizeSmall').onclick = () => setSize(true);
+$('sizeLarge').onclick = () => setSize(false);
+
+$('q').oninput = e => { state.q = e.target.value.trim().toLowerCase(); render(); };
+$('sort').onchange = e => { state.sort = e.target.value; render(); };
+$('clearBtn').onclick = () => {
+  Object.assign(state, { q: '', shops: new Set(), metals: new Set(), diamond: false, textured: false, budget: 0, favOnly: false });
+  $('q').value = ''; drawFilters(); render();
+};
+
+const heart = '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+
+function matches(r) {
+  if (state.shops.size && !state.shops.has(r.shop)) return false;
+  if (state.metals.size && !state.metals.has(r.metal)) return false;
+  if (state.diamond && !r.diamond) return false;
+  if (state.textured && !r.textured) return false;
+  if (state.budget && r.pair > state.budget) return false;
+  if (state.favOnly && !favs.has(r.id)) return false;
+  if (state.q) {
+    const hay = (r.name + ' ' + r.nameJa + ' ' + r.shop + ' ' + r.brand + ' ' + r.metal + (r.diamond ? ' diamond' : '') + (r.textured ? ' hammered textured texture' : '')).toLowerCase();
+    if (!state.q.split(/\s+/).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+const sorters = {
+  price: (a, b) => a.pair - b.pair,
+  'price-desc': (a, b) => b.pair - a.pair,
+  shop: (a, b) => a.shop.localeCompare(b.shop) || a.pair - b.pair,
+  az: (a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' })
+};
+
+function card(r, i) {
+  const el = document.createElement('article');
+  el.className = 'card' + (r.pick ? ' pick' : '');
+  const metalCls = r.metal === 'Tantalum' ? 'ta' : r.metal.includes('+') ? 'combo' : '';
+  const diff = PICK_TOTAL - r.pair;
+  const diffText = r.pick ? 'Part of our pick'
+    : diff > 0 ? `${yen(diff)} less than our pick` : diff < 0 ? `${yen(-diff)} more than our pick` : 'Same as our pick';
+  const tags = [r.diamond && 'Diamonds', r.textured && 'Textured'].filter(Boolean);
+  el.innerHTML = `
+    <button class="photo" aria-label="Zoom in on ${r.name}">
+      <img src="${r.thumb}" alt="${r.name}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+    </button>
+    ${r.pick ? '<span class="badge">Our pick</span>' : ''}
+    <button class="fav" aria-pressed="${favs.has(r.id)}" aria-label="Favourite ${r.name}">${heart}</button>
+    <div class="info">
+      <div class="who"><span>${r.brand}</span><span class="metal ${metalCls}">${r.metal}</span></div>
+      <h3 class="name"><a href="${r.url}" target="_blank" rel="noopener">${r.name}</a></h3>
+      <p class="price">${yen(r.pair)}<small>pair</small></p>
+      <p class="detail">${r.detail}</p>
+      ${tags.length ? `<div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>` : ''}
+      <p class="diff ${diff < 0 && !r.pick ? 'more' : ''}">${diffText}</p>
+      <a class="shoplink" href="${r.url}" target="_blank" rel="noopener">View on ${r.shop}</a>
+    </div>`;
+  const img = el.querySelector('img');
+  img.onerror = () => { img.remove(); el.querySelector('.photo').insertAdjacentHTML('beforeend', '<span class="broken">Photo did not load. Open it on the shop site.</span>'); };
+  el.querySelector('.photo').onclick = () => openViewer(i);
+  const fb = el.querySelector('.fav');
+  fb.onclick = () => { toggleFav(r.id); fb.setAttribute('aria-pressed', favs.has(r.id)); if (state.favOnly) render(); };
+  return el;
+}
+function toggleFav(id) { favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); }
+
+function render() {
+  shown = RINGS.filter(matches).sort(sorters[state.sort]);
+  const g = $('grid'); g.innerHTML = '';
+  $('count').textContent = `Showing ${shown.length} of ${RINGS.length} rings` + (favs.size ? `, ${favs.size} saved as favourites` : '');
+  if (!shown.length) {
+    g.innerHTML = `<div class="empty"><p>No rings match these filters.</p><button class="btn" onclick="document.getElementById('clearBtn').click()">Clear filters</button></div>`;
+    return;
+  }
+  let lastShop = null;
+  shown.forEach((r, i) => {
+    if (state.sort === 'shop' && r.shop !== lastShop) {
+      lastShop = r.shop;
+      const h = document.createElement('div'); h.className = 'shophead';
+      h.innerHTML = `<h2>${r.shop}</h2><p>${SHOPS[r.shop]}</p>`;
+      g.append(h);
+    }
+    g.append(card(r, i));
+  });
+}
+
+/* Favourites sharing */
+$('shareBtn').onclick = () => {
+  const box = $('sharebox');
+  if (!favs.size) { $('shareUrl').value = 'Tap the heart on a ring first, then share.'; box.classList.add('on'); return; }
+  const url = location.origin + location.pathname + '?favs=' + [...favs].join(',');
+  $('shareUrl').value = url; box.classList.toggle('on');
+  $('shareUrl').select();
+};
+$('copyBtn').onclick = async () => {
+  const inp = $('shareUrl'); inp.select();
+  try { await navigator.clipboard.writeText(inp.value); } catch { document.execCommand && document.execCommand('copy'); }
+  $('copyBtn').textContent = 'Copied'; setTimeout(() => $('copyBtn').textContent = 'Copy', 1600);
+};
+const incoming = (new URLSearchParams(location.search).get('favs') || '').split(',').filter(id => RINGS.some(r => r.id === id));
+if (incoming.length) {
+  $('shared').classList.add('on');
+  $('sharedText').textContent = `${incoming.length} favourite rings were shared with you. They are shown with a heart below.`;
+  $('keepShared').onclick = () => { incoming.forEach(id => favs.add(id)); saveFavs(); $('shared').classList.remove('on'); state.favOnly = true; drawFilters(); render(); };
+  $('closeShared').onclick = () => $('shared').classList.remove('on');
+  incoming.forEach(id => favs.add(id));
+  state.favOnly = true;
+}
+
+/* Zoom viewer */
+const V = { i: 0, s: 1, x: 0, y: 0, pointers: new Map(), start: null };
+const stage = $('stage'), vimg = $('vimg');
+function openViewer(i) {
+  V.i = i; $('viewer').classList.add('on'); document.body.style.overflow = 'hidden';
+  showViewer(); $('vclose').focus();
+  $('hint').style.opacity = 1; setTimeout(() => $('hint').style.opacity = 0, 2600);
+}
+function closeViewer() { $('viewer').classList.remove('on'); document.body.style.overflow = ''; render(); }
+function showViewer() {
+  const r = shown[V.i];
+  vimg.src = r.thumb; const big = new Image(); big.referrerPolicy = 'no-referrer';
+  big.onload = () => { if (shown[V.i] === r) vimg.src = r.full; }; big.src = r.full;
+  vimg.alt = r.name; vimg.referrerPolicy = 'no-referrer';
+  $('vcount').textContent = `${V.i + 1} of ${shown.length}`;
+  $('vwho').innerHTML = `<span>${r.brand}</span><span class="metal">${r.metal}</span>`;
+  $('vname').textContent = r.name;
+  $('vprice').innerHTML = `${yen(r.pair)}<small>pair</small>`;
+  $('vlink').href = r.url;
+  $('vfav').setAttribute('aria-pressed', favs.has(r.id));
+  resetZoom();
+}
+function step(d) { V.i = (V.i + d + shown.length) % shown.length; showViewer(); }
+function apply() {
+  vimg.style.transform = `translate(${V.x}px, ${V.y}px) scale(${V.s})`;
+  stage.classList.toggle('zoomed', V.s > 1.01);
+}
+function resetZoom() { V.s = 1; V.x = 0; V.y = 0; apply(); }
+function clamp() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  V.x = Math.min(0, Math.max(w - w * V.s, V.x));
+  V.y = Math.min(0, Math.max(h - h * V.s, V.y));
+}
+function zoomAt(ns, cx, cy) {
+  ns = Math.max(1, Math.min(6, ns));
+  V.x = cx - (cx - V.x) * (ns / V.s); V.y = cy - (cy - V.y) * (ns / V.s); V.s = ns;
+  clamp(); apply();
+}
+const center = () => [stage.clientWidth / 2, stage.clientHeight / 2];
+$('zoomIn').onclick = () => zoomAt(V.s * 1.6, ...center());
+$('zoomOut').onclick = () => zoomAt(V.s / 1.6, ...center());
+$('vclose').onclick = closeViewer;
+$('vprev').onclick = e => { e.stopPropagation(); step(-1); };
+$('vnext').onclick = e => { e.stopPropagation(); step(1); };
+$('vfav').onclick = () => { const r = shown[V.i]; toggleFav(r.id); $('vfav').setAttribute('aria-pressed', favs.has(r.id)); };
+document.addEventListener('keydown', e => {
+  if (!$('viewer').classList.contains('on')) return;
+  if (e.key === 'Escape') closeViewer();
+  if (e.key === 'ArrowRight') step(1);
+  if (e.key === 'ArrowLeft') step(-1);
+  if (e.key === '+' || e.key === '=') $('zoomIn').click();
+  if (e.key === '-') $('zoomOut').click();
+});
+stage.addEventListener('wheel', e => {
+  e.preventDefault(); const b = stage.getBoundingClientRect();
+  zoomAt(V.s * Math.exp(-e.deltaY * 0.0022), e.clientX - b.left, e.clientY - b.top);
+}, { passive: false });
+let lastTap = 0;
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('.nav')) return;
+  stage.setPointerCapture(e.pointerId);
+  V.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const b = stage.getBoundingClientRect();
+  if (V.pointers.size === 1) {
+    V.start = { x: e.clientX, y: e.clientY, vx: V.x, vy: V.y, t: Date.now() };
+    const now = Date.now();
+    if (now - lastTap < 300) { V.s > 1.01 ? resetZoom() : zoomAt(2.6, e.clientX - b.left, e.clientY - b.top); lastTap = 0; V.start = null; }
+    else lastTap = now;
+  } else if (V.pointers.size === 2) {
+    const [p, q] = [...V.pointers.values()];
+    V.pinch = { d: Math.hypot(p.x - q.x, p.y - q.y), s: V.s };
+    V.start = null;
+  }
+});
+stage.addEventListener('pointermove', e => {
+  if (!V.pointers.has(e.pointerId)) return;
+  V.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const b = stage.getBoundingClientRect();
+  if (V.pointers.size === 2 && V.pinch) {
+    const [p, q] = [...V.pointers.values()];
+    const d = Math.hypot(p.x - q.x, p.y - q.y);
+    zoomAt(V.pinch.s * d / V.pinch.d, (p.x + q.x) / 2 - b.left, (p.y + q.y) / 2 - b.top);
+  } else if (V.start && V.s > 1.01) {
+    stage.classList.add('dragging');
+    V.x = V.start.vx + e.clientX - V.start.x; V.y = V.start.vy + e.clientY - V.start.y; clamp(); apply();
+  }
+});
+function endPointer(e) {
+  if (V.start && V.s <= 1.01 && V.pointers.size === 1) {
+    const dx = e.clientX - V.start.x, dy = e.clientY - V.start.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+  }
+  V.pointers.delete(e.pointerId);
+  if (V.pointers.size < 2) V.pinch = null;
+  if (!V.pointers.size) { V.start = null; stage.classList.remove('dragging'); }
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+window.addEventListener('resize', () => { if ($('viewer').classList.contains('on')) resetZoom(); });
+
+drawFilters(); setSize(state.compact); render();
+</script>
+</body>
+</html>

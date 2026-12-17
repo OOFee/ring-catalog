@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four ring metals, side by side</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #E9EDF0;
+    --sheet: #F8FAFB;
+    --ink: #1B2126;
+    --muted: #57626C;
+    --line: #C7D0D6;
+    --best-bg: #DDEBE5;
+    --best-ink: #24614F;
+
+    --w-hi: #E6EAED; --w-mid: #9AA1A7; --w-lo: #5E666D;
+    --ta-hi: #93A0B0; --ta-mid: #4C5866; --ta-lo: #262E38;
+    --ti-hi: #E4E3E0; --ti-mid: #ABADAC; --ti-lo: #777B7C;
+    --pt-hi: #FFFFFF; --pt-mid: #DCE0E3; --pt-lo: #A2A9AF;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    font-size: 17px;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(233,237,240,0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; justify-content: center;
+  }
+  .switch { display: inline-flex; background: #DCE2E6; border-radius: 999px; padding: 4px; }
+  .switch a { text-decoration: none; padding: 8px 20px; border-radius: 999px; font-weight: 600; font-size: 0.98rem; color: var(--muted); }
+  .switch a[aria-current="page"] { background: var(--ink); color: #fff; }
+  .page { max-width: 1220px; margin: 0 auto; padding: 48px 24px 72px; }
+
+  h1 {
+    font-size: clamp(2.3rem, 6.2vw, 4.2rem);
+    font-weight: 300;
+    font-stretch: 85%;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+    margin: 0 0 14px;
+    max-width: 14ch;
+  }
+  .intro { max-width: 60ch; color: var(--muted); margin: 0 0 40px; }
+
+  /* The four bands */
+  .bands {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin: 0 0 44px;
+  }
+  .band { text-align: center; }
+  .ring {
+    --hi: #fff; --mid: #999; --lo: #555;
+    width: min(150px, 19vw);
+    aspect-ratio: 1;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: conic-gradient(from 210deg,
+      var(--lo), var(--mid) 12%, var(--hi) 24%, var(--mid) 38%,
+      var(--lo) 52%, var(--mid) 66%, var(--hi) 78%, var(--mid) 90%, var(--lo));
+    -webkit-mask: radial-gradient(circle, transparent 0 57%, #000 58.5%);
+            mask: radial-gradient(circle, transparent 0 57%, #000 58.5%);
+  }
+  .ring.w  { --hi: var(--w-hi);  --mid: var(--w-mid);  --lo: var(--w-lo); }
+  .ring.ta { --hi: var(--ta-hi); --mid: var(--ta-mid); --lo: var(--ta-lo); }
+  .ring.ti { --hi: var(--ti-hi); --mid: var(--ti-mid); --lo: var(--ti-lo); }
+  .ring.pt { --hi: var(--pt-hi); --mid: var(--pt-mid); --lo: var(--pt-lo); }
+  .band h2 { font-size: 1.4rem; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+  .band p { margin: 4px auto 0; color: var(--muted); font-size: 0.95rem; max-width: 21ch; }
+
+  /* Comparison grid */
+  .compare { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(140px, 0.95fr) repeat(4, 1.4fr);
+    border-top: 1px solid var(--line);
+  }
+  .row:first-child { border-top: 0; }
+  .head {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--ink); color: #fff;
+    border-radius: 5px 5px 0 0;
+  }
+  .head > div { padding: 12px 16px; font-weight: 650; font-size: 1.05rem; }
+  .head .sub { display: block; font-weight: 400; font-size: 0.82rem; opacity: 0.75; }
+  .label { padding: 16px; }
+  .label b { display: block; font-weight: 650; font-size: 1.02rem; }
+  .label span { display: block; color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+  .cell { padding: 14px 16px 16px; border-left: 1px solid var(--line); }
+  .cell::before { content: attr(data-m); display: none; font-weight: 650; font-size: 0.86rem; margin-bottom: 2px; }
+  .cell p { margin: 0; font-size: 0.95rem; }
+  .cell .num { font-size: 1.8rem; font-weight: 300; font-stretch: 85%; letter-spacing: -0.02em; line-height: 1.1; display: block; }
+  .cell .num small { font-size: 0.92rem; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+  .bar { display: block; height: 8px; border-radius: 4px; background: #DCE2E6; margin: 8px 0 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: var(--v); border-radius: 4px; }
+  .w  .bar i { background: linear-gradient(90deg, var(--w-lo), var(--w-mid)); }
+  .ta .bar i { background: linear-gradient(90deg, var(--ta-lo), var(--ta-mid)); }
+  .ti .bar i { background: linear-gradient(90deg, var(--ti-lo), var(--ti-mid)); }
+  .pt .bar i { background: linear-gradient(90deg, #8D959C, #C3C9CE); }
+  .cell.best { background: var(--best-bg); }
+  .flag { display: block; font-size: 0.76rem; font-weight: 650; color: var(--best-ink); margin-bottom: 3px; }
+
+  .key { color: var(--muted); font-size: 0.9rem; margin: 12px 2px 0; }
+  .key i { display: inline-block; width: 0.9em; height: 0.9em; background: var(--best-bg); border: 1px solid #A9C9BC; border-radius: 2px; vertical-align: -0.08em; margin-right: 0.35em; }
+
+  /* Verdicts */
+  h3 { font-size: 1.6rem; font-weight: 300; font-stretch: 85%; letter-spacing: -0.02em; margin: 52px 0 16px; }
+  .picks { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--ink); }
+  .pick { padding: 18px 20px 4px 0; }
+  .pick + .pick { padding-left: 20px; border-left: 1px solid var(--line); }
+  .pick b { display: block; font-size: 1.1rem; font-weight: 650; margin-bottom: 4px; }
+  .pick p { margin: 0; font-size: 0.98rem; }
+
+  .notes { margin-top: 44px; color: var(--muted); font-size: 0.88rem; max-width: 80ch; }
+  .notes p { margin: 0 0 8px; }
+
+  @media (max-width: 860px) {
+    body { font-size: 16px; }
+    .page { padding: 28px 14px 56px; }
+    .bands { grid-template-columns: repeat(2, 1fr); gap: 28px 12px; }
+    .ring { width: min(130px, 34vw); }
+    body { font-size: 17px; }
+    h1 { font-size: 2.5rem; }
+    .intro { margin-bottom: 30px; }
+    .band h2 { font-size: 1.25rem; }
+    .compare { border-radius: 8px; overflow: clip; }
+    /* One block per question: the question as a dark bar, then the four metals stacked */
+    .row { display: block; border-top: 0; }
+    .row.head { display: none; }
+    .label {
+      position: sticky; top: 57px; z-index: 1;
+      padding: 11px 14px 12px; background: var(--ink); color: #fff;
+    }
+    .label b { font-size: 1.1rem; }
+    .label span { color: #C3CCD3; font-size: 0.88rem; margin-top: 0; }
+    .cell {
+      display: grid; grid-template-columns: 5.6rem 1fr; column-gap: 12px;
+      padding: 13px 14px 14px 16px;
+      border-left: 0; border-top: 1px solid var(--line);
+    }
+    .label + .cell { border-top: 0; }
+    .cell::before {
+      display: block; grid-column: 1; grid-row: 1 / span 5;
+      font-size: 1rem; margin: 0; padding-top: 1px;
+    }
+    .cell > * { grid-column: 2; }
+    .cell.w  { box-shadow: inset 5px 0 0 var(--w-mid); }
+    .cell.ta { box-shadow: inset 5px 0 0 var(--ta-mid); }
+    .cell.ti { box-shadow: inset 5px 0 0 var(--ti-mid); }
+    .cell.pt { box-shadow: inset 5px 0 0 var(--pt-mid); }
+    .cell p { font-size: 1rem; line-height: 1.4; }
+    .cell .num { font-size: 1.6rem; }
+    .flag { font-size: 0.82rem; }
+    .key, .notes { font-size: 0.92rem; }
+    .picks { grid-template-columns: 1fr; }
+    .pick, .pick + .pick { padding: 14px 0; border-left: 0; }
+    .pick + .pick { border-top: 1px solid var(--line); }
+  }
+  @media print {
+    body { background: #fff; }
+    .head { position: static; }
+    .head, .label, .cell.best, .bar, .bar i, .ring { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<nav class="topbar" aria-label="Pages">
+  <div class="switch">
+    <a href="index.html">Ring Catalog</a>
+    <a href="metal.html" aria-current="page">Metal Info</a>
+  </div>
+</nav>
+<main class="page">
+
+  <h1>Four ring metals, side by side</h1>
+  <p class="intro">Tungsten, tantalum and titanium are the modern grey metals. Platinum is the classic white one. They differ most in how easily they scuff, whether they can break, how heavy they feel, and what they cost.</p>
+
+  <div class="bands">
+    <div class="band">
+      <div class="ring w" role="img" aria-label="Tungsten band, bright steel grey"></div>
+      <h2>Tungsten</h2>
+      <p>Bright steel grey. Never scuffs, but can crack.</p>
+    </div>
+    <div class="band">
+      <div class="ring ta" role="img" aria-label="Tantalum band, dark blue-grey"></div>
+      <h2>Tantalum</h2>
+      <p>Dark blue-grey. Heavy, and lasts for life.</p>
+    </div>
+    <div class="band">
+      <div class="ring ti" role="img" aria-label="Titanium band, light silver-grey"></div>
+      <h2>Titanium</h2>
+      <p>Light silver-grey. Tough and feather-light.</p>
+    </div>
+    <div class="band">
+      <div class="ring pt" role="img" aria-label="Platinum band, bright white"></div>
+      <h2>Platinum</h2>
+      <p>Bright white. The classic, and the softest.</p>
+    </div>
+  </div>
+
+  <div class="compare" role="table" aria-label="Comparison of tungsten, tantalum, titanium and platinum rings">
+
+    <div class="row head" role="row">
+      <div role="columnheader"></div>
+      <div role="columnheader">Tungsten<span class="sub">tungsten carbide</span></div>
+      <div role="columnheader">Tantalum<span class="sub">pure metal</span></div>
+      <div role="columnheader">Titanium<span class="sub">pure metal</span></div>
+      <div role="columnheader">Platinum<span class="sub">Pt900 or Pt950</span></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Scratch hardness</b><span>Mohs scale, where diamond is 10</span></div>
+      <div class="cell w best" role="cell" data-m="Tungsten">
+        <span class="flag">Best here</span>
+        <span class="num">9</span>
+        <span class="bar"><i style="--v:90%"></i></span>
+        <p>About 10 times harder than the other three in lab hardness tests.</p>
+      </div>
+      <div class="cell ta" role="cell" data-m="Tantalum">
+        <span class="num">6.5</span>
+        <span class="bar"><i style="--v:65%"></i></span>
+        <p>Clearly harder than platinum or gold.</p>
+      </div>
+      <div class="cell ti" role="cell" data-m="Titanium">
+        <span class="num">6</span>
+        <span class="bar"><i style="--v:60%"></i></span>
+        <p>Almost the same as tantalum.</p>
+      </div>
+      <div class="cell pt" role="cell" data-m="Platinum">
+        <span class="num">4–4.5</span>
+        <span class="bar"><i style="--v:43%"></i></span>
+        <p>The softest of the four, so it marks most easily.</p>
+      </div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Everyday scuffs</b><span>After years of daily wear</span></div>
+      <div class="cell w best" role="cell" data-m="Tungsten"><span class="flag">Best here</span><p>Stays polished for decades.</p></div>
+      <div class="cell ta" role="cell" data-m="Tantalum"><p>Picks up fine scuffs, which polish out. A textured finish hides them.</p></div>
+      <div class="cell ti" role="cell" data-m="Titanium"><p>Picks up fine scuffs, which polish out.</p></div>
+      <div class="cell pt" role="cell" data-m="Platinum"><p>Scuffs soonest. The marks blend into a soft sheen, and polish out.</p></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Can it break?</b><span>A hard knock, or a drop onto tile</span></div>
+      <div class="cell w" role="cell" data-m="Tungsten"><p>Yes. It is brittle, so it can crack or shatter.</p></div>
+      <div class="cell ta best" role="cell" data-m="Tantalum"><span class="flag">Best here</span><p>No. It bends before it would ever break.</p></div>
+      <div class="cell ti best" role="cell" data-m="Titanium"><span class="flag">Best here</span><p>No. It is very hard to bend or break.</p></div>
+      <div class="cell pt" role="cell" data-m="Platinum"><p>No, but a thin band can bend out of round. A jeweller can reshape it.</p></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Weight</b><span>Density, and a slim 2.5mm band</span></div>
+      <div class="cell w" role="cell" data-m="Tungsten">
+        <span class="num">15 <small>g/cm³</small></span>
+        <span class="bar"><i style="--v:75%"></i></span>
+        <p>About 3.5 g on the finger. Roughly 10% lighter than tantalum.</p>
+      </div>
+      <div class="cell ta" role="cell" data-m="Tantalum">
+        <span class="num">16.7 <small>g/cm³</small></span>
+        <span class="bar"><i style="--v:83%"></i></span>
+        <p>About 3.8 g. A little heavier than 18k gold.</p>
+      </div>
+      <div class="cell ti" role="cell" data-m="Titanium">
+        <span class="num">4.5 <small>g/cm³</small></span>
+        <span class="bar"><i style="--v:22%"></i></span>
+        <p>About 1 g. 73% lighter than tantalum, so you barely feel it.</p>
+      </div>
+      <div class="cell pt" role="cell" data-m="Platinum">
+        <span class="num">20 <small>g/cm³</small></span>
+        <span class="bar"><i style="--v:100%"></i></span>
+        <p>About 4.6 g. The heaviest: 20% heavier than tantalum.</p>
+      </div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Resizing</b><span>If a finger changes size</span></div>
+      <div class="cell w" role="cell" data-m="Tungsten"><p>Not possible. The ring has to be replaced.</p></div>
+      <div class="cell ta" role="cell" data-m="Tantalum"><p>Yes, by about one size. Fujishima charges from ¥11,000.</p></div>
+      <div class="cell ti" role="cell" data-m="Titanium"><p>Difficult. Some makers remake the ring at half price.</p></div>
+      <div class="cell pt best" role="cell" data-m="Platinum"><span class="flag">Best here</span><p>Yes, easily, at almost any jeweller.</p></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Re-polishing</b><span>Bringing it back to new</span></div>
+      <div class="cell w" role="cell" data-m="Tungsten"><p>Rarely needed, and not practical if it is.</p></div>
+      <div class="cell ta best" role="cell" data-m="Tantalum"><span class="flag">Best here</span><p>Yes. Fujishima re-polishes its wedding rings free.</p></div>
+      <div class="cell ti" role="cell" data-m="Titanium"><p>Yes, at a specialist.</p></div>
+      <div class="cell pt best" role="cell" data-m="Platinum"><span class="flag">Best here</span><p>Yes, at any jeweller.</p></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Skin</b><span>Allergy and irritation</span></div>
+      <div class="cell w" role="cell" data-m="Tungsten"><p>Depends on the binder metal. Choose one sold as cobalt-free.</p></div>
+      <div class="cell ta best" role="cell" data-m="Tantalum"><span class="flag">Best here</span><p>Hypoallergenic. It is used in surgical implants.</p></div>
+      <div class="cell ti best" role="cell" data-m="Titanium"><span class="flag">Best here</span><p>Hypoallergenic. It is used in surgical implants.</p></div>
+      <div class="cell pt" role="cell" data-m="Platinum"><p>Fine for almost everyone. A few people react to the palladium mixed in.</p></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Colour</b><span>And whether it lasts</span></div>
+      <div class="cell w" role="cell" data-m="Tungsten"><p>Bright steel grey. Black versions are a coating that can wear.</p></div>
+      <div class="cell ta" role="cell" data-m="Tantalum"><p>Dark blue-grey all the way through, so it never wears off.</p></div>
+      <div class="cell ti" role="cell" data-m="Titanium"><p>Lighter silver-grey. Can also be coloured blue, gold or purple.</p></div>
+      <div class="cell pt" role="cell" data-m="Platinum"><p>Bright white, and never tarnishes. Goes softly matte with wear.</p></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Emergency removal</b><span>If a finger swells</span></div>
+      <div class="cell w" role="cell" data-m="Tungsten"><p>Cracked off with locking pliers. It cannot be cut.</p></div>
+      <div class="cell ta" role="cell" data-m="Tantalum"><p>Cut off like a gold ring.</p></div>
+      <div class="cell ti" role="cell" data-m="Titanium"><p>Cut off, but it takes longer and a stronger cutter.</p></div>
+      <div class="cell pt best" role="cell" data-m="Platinum"><span class="flag">Best here</span><p>Cut off quickly with a standard ring cutter.</p></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Value of the metal</b><span>If it is ever sold or melted</span></div>
+      <div class="cell w" role="cell" data-m="Tungsten"><p>Almost none.</p></div>
+      <div class="cell ta" role="cell" data-m="Tantalum"><p>Almost none. You pay for the craft.</p></div>
+      <div class="cell ti" role="cell" data-m="Titanium"><p>Almost none.</p></div>
+      <div class="cell pt best" role="cell" data-m="Platinum"><span class="flag">Best here</span><p>A precious metal, so the ring always keeps some value.</p></div>
+    </div>
+
+    <div class="row" role="row">
+      <div class="label" role="rowheader"><b>Price for a pair</b><span>In Japan, December 2026</span></div>
+      <div class="cell w best" role="cell" data-m="Tungsten">
+        <span class="flag">Best here</span>
+        <span class="num">¥10–60k</span>
+        <p>About 85% cheaper than tantalum, and 56% cheaper than titanium.</p>
+      </div>
+      <div class="cell ta" role="cell" data-m="Tantalum">
+        <span class="num">¥154–300k</span>
+        <p>The most expensive. The pair we chose at Fujishima is ¥299,200.</p>
+      </div>
+      <div class="cell ti" role="cell" data-m="Titanium">
+        <span class="num">¥60–100k</span>
+        <p>About 65% cheaper than tantalum.</p>
+      </div>
+      <div class="cell pt" role="cell" data-m="Platinum">
+        <span class="num">¥60–300k</span>
+        <p>About 20% cheaper than tantalum, with the widest spread. Designer brands cost far more.</p>
+      </div>
+    </div>
+
+  </div>
+  <p class="key"><i></i>Shaded cells are the best of the four for that row. Weight and colour are left unshaded because they are a matter of taste.</p>
+
+  <h3>Which one suits you</h3>
+  <div class="picks">
+    <div class="pick">
+      <b>Tungsten</b>
+      <p>If it must look new every day, and you accept replacing it if it cracks or your size changes.</p>
+    </div>
+    <div class="pick">
+      <b>Tantalum</b>
+      <p>If you want one ring for life, with a dark colour, real weight, and the option to resize and re-polish.</p>
+    </div>
+    <div class="pick">
+      <b>Titanium</b>
+      <p>If you want the same toughness for about a third of the price, and like a ring you barely notice.</p>
+    </div>
+    <div class="pick">
+      <b>Platinum</b>
+      <p>If you want the classic white ring that any jeweller can resize or polish for life, and don't mind it showing wear.</p>
+    </div>
+  </div>
+
+  <div class="notes">
+    <p>Hardness and density are typical published figures and vary with the exact alloy and how the metal was worked. "Tungsten" rings are tungsten carbide held together with a binder metal, not pure tungsten. Jewellery platinum is 90% or 95% platinum, usually mixed with palladium in Japan. The lab hardness comparison is on the Vickers scale: about 1,500 for tungsten carbide against roughly 60 to 200 for the other three.</p>
+    <p>Band weights are estimates for a 2.5mm wide, 1.5mm thick ring with an 18mm inner diameter. Prices are ranges seen on Japanese retailer sites in December 2026, and diamonds cost extra. The "% cheaper" figures compare the middle of each price range: about ¥227,000 for tantalum, ¥180,000 for platinum, ¥80,000 for titanium and ¥35,000 for tungsten.</p>
+  </div>
+
+</main>
+</body>
+</html>
