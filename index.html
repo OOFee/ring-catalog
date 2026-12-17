@@ -219,6 +219,9 @@
   <h1>Ring catalog</h1>
   <p class="lede" id="lede"></p>
 
+  <div class="shared" id="warn">
+    <span>This page is open inside another app, which may forget your hearts. Tap the menu (⋯ or the share icon) and choose "Open in Safari" or "Open in Chrome", then save them there. Your hearts are also kept in this page's address, so bookmarking it keeps them.</span>
+  </div>
   <div class="shared" id="shared">
     <span id="sharedText"></span>
     <button class="btn" id="keepShared">Add to my favourites</button>
@@ -308,8 +311,25 @@ const state = {
   diamond: false, textured: false, budget: 0, favOnly: false,
   compact: localStorage.getItem('ringCompact') === '1'
 };
-let favs = new Set(JSON.parse(localStorage.getItem('ringFavs') || '[]'));
-const saveFavs = () => localStorage.setItem('ringFavs', JSON.stringify([...favs]));
+const qs = new URLSearchParams(location.search);
+let stored = [];
+try { stored = JSON.parse(localStorage.getItem('ringFavs') || '[]'); } catch {}
+const mine = (qs.get('mine') || '').split(',').filter(id => RINGS.some(r => r.id === id));
+let favs = new Set([...stored, ...mine]);
+function saveFavs() {
+  try { localStorage.setItem('ringFavs', JSON.stringify([...favs])); } catch {}
+  const u = new URL(location.href);
+  if (favs.size) u.searchParams.set('mine', [...favs].join(',')); else u.searchParams.delete('mine');
+  u.searchParams.delete('favs');
+  try { history.replaceState(null, '', u); } catch {}
+}
+if (mine.length) saveFavs();
+const inApp = /Line\/|Instagram|FBAN|FBAV|Messenger|MicroMessenger|KAKAOTALK|; wv\)/i.test(navigator.userAgent);
+let storageOk = true;
+try { localStorage.setItem('ringTest', '1'); localStorage.removeItem('ringTest'); } catch { storageOk = false; }
+if (inApp || !storageOk) {
+  const w = document.getElementById('warn'); w.classList.add('on');
+}
 let shown = [];
 
 $('lede').textContent = `${RINGS.length} wedding rings from ${Object.keys(SHOPS).length} shops, each priced as a pair. Tap a photo to see it full screen and zoom in. Tap the heart to save the ones you like.`;
@@ -445,7 +465,7 @@ $('copyBtn').onclick = async () => {
   try { await navigator.clipboard.writeText(inp.value); } catch { document.execCommand && document.execCommand('copy'); }
   $('copyBtn').textContent = 'Copied'; setTimeout(() => $('copyBtn').textContent = 'Copy', 1600);
 };
-const incoming = (new URLSearchParams(location.search).get('favs') || '').split(',').filter(id => RINGS.some(r => r.id === id));
+const incoming = (qs.get('favs') || '').split(',').filter(id => RINGS.some(r => r.id === id));
 if (incoming.length) {
   $('shared').classList.add('on');
   $('sharedText').textContent = `${incoming.length} favourite rings were shared with you. They are shown with a heart below.`;
